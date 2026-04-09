@@ -1,15 +1,26 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { LoginPage } from '@/components/auth/login-page'
 import { AppLayout } from '@/components/layout/app-layout'
-import { useAuthStore, type AuthUser } from '@/stores/auth-store'
+import { useAuthStore } from '@/stores/auth-store'
 
 export default function Home() {
   const [loading, setLoading] = useState(true)
-  const { isAuthenticated, setUser, login, token } = useAuthStore()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const setUser = useAuthStore((s) => s.setUser)
+  const login = useAuthStore((s) => s.login)
+  const token = useAuthStore((s) => s.token)
+  const hasLoggedOut = useRef(false)
 
   useEffect(() => {
+    // Skip session check if user explicitly logged out
+    if (hasLoggedOut.current) {
+      setLoading(false)
+      hasLoggedOut.current = false
+      return
+    }
+
     const checkSession = async () => {
       try {
         const res = await fetch('/api/auth/me')
@@ -30,7 +41,18 @@ export default function Home() {
       }
     }
     checkSession()
-  }, [setUser, login, token])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Listen for logout and prevent re-login
+  useEffect(() => {
+    const unsubscribe = useAuthStore.subscribe((state, prevState) => {
+      // Detect logout: was authenticated, now is not
+      if (prevState.isAuthenticated && !state.isAuthenticated) {
+        hasLoggedOut.current = true
+      }
+    })
+    return unsubscribe
+  }, [])
 
   if (loading) {
     return (

@@ -24,9 +24,9 @@ export function Header() {
   const { toggleSidebar, searchQuery, setSearchQuery } = useAppStore()
   const { user, logout } = useAuthStore()
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
     setUserMenuOpen(false)
+    await logout()
   }
 
   return (

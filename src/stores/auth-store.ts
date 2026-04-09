@@ -36,10 +36,14 @@ export const useAuthStore = create<AuthState>((set) => {
       set({ user, token, isAuthenticated: true })
     },
 
-    logout: () => {
+    logout: async () => {
       localStorage.removeItem('crm_token')
-      document.cookie =
-        'token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;'
+      // Clear the httpOnly cookie via server-side logout endpoint
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' })
+      } catch {
+        // If the call fails, cookie may persist until browser closes
+      }
       set({ user: null, token: null, isAuthenticated: false })
     },
 
