@@ -16,10 +16,16 @@ export async function GET(request: NextRequest) {
     if (startDate) dateFilter.gte = new Date(startDate)
     if (endDate) dateFilter.lte = new Date(endDate)
 
+    // Role-based filtering: non-managers only see their own performance
+    const isManager = user.role === 'Admin' || user.role === 'Senior Counselor'
+    const counselorFilter = isManager ? {} : { id: user.id }
+    const branchFilter = (!isManager && user.branchId) ? { branchId: user.branchId } : {}
+
     const counselors = await db.counselor.findMany({
       where: {
         isActive: true,
         role: { in: ['Admin', 'Senior Counselor', 'Counselor'] },
+        ...counselorFilter,
       },
       select: {
         id: true,

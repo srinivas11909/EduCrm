@@ -31,6 +31,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth-store'
 
 // ─── Types ───────────────────────────────────────────────────────────
 interface Payment {
@@ -132,6 +133,14 @@ function getCommissionAgeColor(expectedDate: string | null): string {
 // ─── Component ───────────────────────────────────────────────────────
 export function FinanceModule() {
   const queryClient = useQueryClient()
+
+  // ─── Role checks ──────────────────────────────────────────────────
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = user?.role === 'Admin'
+  const isSenior = user?.role === 'Senior Counselor'
+  const isFinance = user?.role === 'Finance'
+  const canManageFinance = isAdmin || isSenior || isFinance
+  const canDeleteFinance = isAdmin || isSenior
 
   // States
   const [paymentPage, setPaymentPage] = useState(1)
@@ -295,10 +304,12 @@ export function FinanceModule() {
         breadcrumbs={[{ label: 'CRM' }, { label: 'Finance' }]}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => { resetPaymentForm(); setShowAddPayment(true) }} className="bg-emerald-600 hover:bg-emerald-700 text-white border-0">
-              <Plus className="h-4 w-4 mr-1.5" />
-              <span className="hidden sm:inline">Record Payment</span>
-            </Button>
+            {canManageFinance && (
+              <Button variant="outline" size="sm" onClick={() => { resetPaymentForm(); setShowAddPayment(true) }} className="bg-emerald-600 hover:bg-emerald-700 text-white border-0">
+                <Plus className="h-4 w-4 mr-1.5" />
+                <span className="hidden sm:inline">Record Payment</span>
+              </Button>
+            )}
           </div>
         }
       />
@@ -451,11 +462,13 @@ export function FinanceModule() {
                             <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{formatDate(payment.dueDate)}</TableCell>
                             <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{formatDate(payment.paidDate)}</TableCell>
                             <TableCell className="hidden xl:table-cell text-sm text-muted-foreground font-mono">{payment.invoiceNumber || '—'}</TableCell>
-                            <TableCell>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600" onClick={() => { setSelectedPayment(payment); setShowDeleteDialog(true) }}>
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </TableCell>
+                            {canDeleteFinance && (
+                              <TableCell>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600" onClick={() => { setSelectedPayment(payment); setShowDeleteDialog(true) }}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            )}
                           </TableRow>
                         ))}
                       </TableBody>
@@ -551,9 +564,11 @@ export function FinanceModule() {
                             <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{formatDate(comm.expectedDate)}</TableCell>
                             <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{formatDate(comm.receivedDate)}</TableCell>
                             <TableCell>
-                              <Button variant="outline" size="sm" className="h-8" onClick={() => openCommissionUpdate(comm)}>
-                                Update
-                              </Button>
+                              {(isAdmin || isSenior) && (
+                                <Button variant="outline" size="sm" className="h-8" onClick={() => openCommissionUpdate(comm)}>
+                                  Update
+                                </Button>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}

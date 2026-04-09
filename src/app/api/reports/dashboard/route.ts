@@ -13,6 +13,21 @@ export async function GET(request: NextRequest) {
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0)
 
+    // Role-based access control
+    const isManager = user.role === 'Admin' || user.role === 'Senior Counselor'
+    const isFinance = user.role === 'Finance'
+    const isViewer = user.role === 'Viewer'
+
+    // For leads, students: non-managers see only their branch
+    const leadWhere = (!isManager && user.branchId) ? { branchId: user.branchId } : {}
+    const studentWhere = (!isManager && user.branchId) ? { branchId: user.branchId } : {}
+    // Tasks: counselors see only their own; finance sees all; others see branch
+    const taskWhere = (!isManager && !isFinance && user.role === 'Counselor')
+      ? { counselorId: user.id }
+      : (!isManager && !isFinance && user.branchId)
+        ? { counselorId: user.id }
+        : {}
+
     // Total counts
     const [
       totalLeads,
@@ -23,9 +38,13 @@ export async function GET(request: NextRequest) {
       totalCounselors,
       activeCounselors,
     ] = await Promise.all([
-      db.lead.count(),
-      db.student.count(),
-      db.application.count(),
+      db.lead.count({ where: leadWhere }),
+      db.student.count({ where: studentWhere }),
+      isManager || user.branchId
+        ? db.application.count({
+            where: isManager ? {} : { student: { branchId: user.branchId } },
+          })
+        : db.application.count(),
       db.university.count({ where: { isActive: true } }),
       db.event.count(),
       db.counselor.count(),
@@ -34,59 +53,74 @@ export async function GET(request: NextRequest) {
 
     // This month's leads
     const thisMonthLeads = await db.lead.count({
-      where: { createdAt: { gte: startOfMonth } },
+      where: { createdAt: { gte: startOfMonth }, ...leadWhere },
     })
 
     // Last month's leads (for growth calculation)
     const lastMonthLeads = await db.lead.count({
-      where: { createdAt: { gte: startOfLastMonth, lte: endOfLastMonth } },
+      where: { createdAt: { gte: startOfLastMonth, lte: endOfLastMonth }, ...leadWhere },
     })
 
     // This month's students
     const thisMonthStudents = await db.student.count({
-      where: { createdAt: { gte: startOfMonth } },
+      where: { createdAt: { gte: startOfMonth }, ...studentWhere },
     })
 
     // Active applications by stage
+    const appWhere = (!isManager && user.branchId) ? { status: 'Active', student: { branchId: user.branchId } } : { status: 'Active' }
     const activeApplications = await db.application.groupBy({
       by: ['stage'],
       _count: true,
-      where: { status: 'Active' },
+      where: appWhere,
     })
 
     // Lead status breakdown
     const leadStatusBreakdown = await db.lead.groupBy({
       by: ['status'],
       _count: true,
+      where: Object.keys(leadWhere).length > 0 ? leadWhere : undefined,
     })
+
+    // Revenue: hide from Viewer; Finance sees all; others see their branch
+    const revenueWhereBase = isViewer
+      ? { status: 'Paid', id: 'VIEWER_BLOCKED' } // will return 0
+      : (!isManager && !isFinance && user.branchId)
+        ? { status: 'Paid', student: { branchId: user.branchId } }
+        : { status: 'Paid' }
 
     // Revenue this month
     const thisMonthRevenue = await db.payment.aggregate({
       _sum: { paidAmount: true },
       where: {
-        status: 'Paid',
+        ...revenueWhereBase,
         paidDate: { gte: startOfMonth },
       },
     })
 
     const totalRevenue = await db.payment.aggregate({
       _sum: { paidAmount: true },
-      where: { status: 'Paid' },
+      where: revenueWhereBase,
     })
 
     // Commission summary
+    const commissionWhere = isViewer
+      ? { id: 'VIEWER_BLOCKED' }
+      : (!isManager && !isFinance && user.branchId)
+        ? { student: { branchId: user.branchId } }
+        : {}
     const commissionSummary = await db.commission.aggregate({
       _sum: { expectedAmount: true, receivedAmount: true },
+      where: commissionWhere,
     })
 
     // Pending tasks
     const pendingTasks = await db.task.count({
-      where: { status: { notIn: ['Completed', 'Cancelled'] } },
+      where: { status: { notIn: ['Completed', 'Cancelled'] }, ...taskWhere },
     })
 
     // Overdue tasks
     const overdueTasks = await db.task.count({
-      where: { status: 'Overdue' },
+      where: { status: 'Overdue', ...taskWhere },
     })
 
     // Upcoming events
@@ -98,7 +132,7 @@ export async function GET(request: NextRequest) {
     const sevenDaysAgo = new Date()
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
     const recentConversions = await db.lead.count({
-      where: { status: 'Converted', convertedAt: { gte: sevenDaysAgo } },
+      where: { status: 'Converted', convertedAt: { gte: sevenDaysAgo }, ...leadWhere },
     })
 
     // Unread notifications for current user
@@ -111,7 +145,7 @@ export async function GET(request: NextRequest) {
     const pipeline = await Promise.all(
       pipelineStages.map(async (status) => ({
         status,
-        count: await db.lead.count({ where: { status } }),
+        count: await db.lead.count({ where: { status, ...leadWhere } }),
       }))
     )
 

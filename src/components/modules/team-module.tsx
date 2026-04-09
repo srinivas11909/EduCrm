@@ -274,14 +274,18 @@ export function TeamModule() {
               className="hidden"
               onChange={handleImportFile}
             />
-            <Button variant="outline" size="sm" onClick={handleDownloadTemplate}>
-              <Download className="h-4 w-4 mr-1.5" />
-              <span className="hidden sm:inline">Template</span>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
-              <Upload className="h-4 w-4 mr-1.5" />
-              <span className="hidden sm:inline">{isImporting ? 'Importing...' : 'Import'}</span>
-            </Button>
+            {isAdmin && (
+              <Button variant="outline" size="sm" onClick={handleDownloadTemplate}>
+                <Download className="h-4 w-4 mr-1.5" />
+                <span className="hidden sm:inline">Template</span>
+              </Button>
+            )}
+            {isAdmin && (
+              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
+                <Upload className="h-4 w-4 mr-1.5" />
+                <span className="hidden sm:inline">{isImporting ? 'Importing...' : 'Import'}</span>
+              </Button>
+            )}
             {isAdmin && (
               <Button
                 size="sm"

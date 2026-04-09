@@ -64,6 +64,11 @@ export async function PUT(
     const authResult = await authenticate(request)
     if (authResult instanceof NextResponse) return authResult
     const { user } = authResult
+
+    if (user.role === 'Viewer') {
+      return NextResponse.json({ error: 'Viewers have read-only access.' }, { status: 403 })
+    }
+
     const { id } = await params
 
     const existing = await db.application.findUnique({
@@ -139,6 +144,11 @@ export async function DELETE(
     const authResult = await authenticate(request)
     if (authResult instanceof NextResponse) return authResult
     const { user } = authResult
+
+    if (user.role === 'Viewer') {
+      return NextResponse.json({ error: 'Viewers have read-only access.' }, { status: 403 })
+    }
+
     const { id } = await params
 
     const existing = await db.application.findUnique({

@@ -64,6 +64,19 @@ export function DashboardModule() {
   const user = useAuthStore((s) => s.user)
   const { setActiveModule } = useAppStore()
 
+  const userRole = user?.role || ''
+  const canViewFinancials = userRole === 'Admin' || userRole === 'Senior Counselor' || userRole === 'Finance'
+  const isViewer = userRole === 'Viewer'
+
+  const roleGreeting: Record<string, string> = {
+    Admin: "Here's your business overview.",
+    'Senior Counselor': "Here's your team's overview.",
+    Counselor: "Here's your personal dashboard.",
+    Finance: "Here's your financial overview.",
+    Viewer: "Here's your dashboard.",
+  }
+  const greeting = roleGreeting[userRole] || "Here's your dashboard."
+
   const { data: dashboard, isLoading: dashLoading } = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => apiCall('/api/reports/dashboard'),
@@ -111,7 +124,7 @@ export function DashboardModule() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description={`Welcome back, ${userName}! Here's your business overview.`}
+        description={`Welcome back, ${userName}! ${greeting}`}
         icon={LayoutDashboard}
       />
 
@@ -177,14 +190,16 @@ export function DashboardModule() {
               iconColor="text-sky-600"
               iconBg="bg-sky-50 dark:bg-sky-950/50"
             />
-            <StatCard
-              title="Revenue"
-              value={kpi.totalRevenue ? `$${(kpi.totalRevenue / 1000).toFixed(1)}K` : '$0'}
-              icon={DollarSign}
-              description={kpi.pendingCommissions ? `$${(kpi.pendingCommissions / 1000).toFixed(1)}K pending` : 'collected'}
-              iconColor="text-violet-600"
-              iconBg="bg-violet-50 dark:bg-violet-950/50"
-            />
+            {canViewFinancials && (
+              <StatCard
+                title="Revenue"
+                value={kpi.totalRevenue ? `$${(kpi.totalRevenue / 1000).toFixed(1)}K` : '$0'}
+                icon={DollarSign}
+                description={kpi.pendingCommissions ? `$${(kpi.pendingCommissions / 1000).toFixed(1)}K pending` : 'collected'}
+                iconColor="text-violet-600"
+                iconBg="bg-violet-50 dark:bg-violet-950/50"
+              />
+            )}
           </>
         )}
       </div>

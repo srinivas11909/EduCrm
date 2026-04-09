@@ -67,6 +67,10 @@ export async function POST(request: NextRequest) {
     if (authResult instanceof NextResponse) return authResult
     const { user } = authResult
 
+    if (user.role === 'Viewer') {
+      return NextResponse.json({ error: 'Viewers have read-only access.' }, { status: 403 })
+    }
+
     const body = await request.json()
     const {
       firstName,

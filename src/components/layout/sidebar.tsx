@@ -32,6 +32,7 @@ interface NavItem {
   badge?: number
   badgeColor?: string
   adminOnly?: boolean
+  roles?: string[]  // if set, only visible to these roles
 }
 
 interface NavGroup {
@@ -44,26 +45,26 @@ const navigation: NavGroup[] = [
     group: 'Main',
     items: [
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'leads', label: 'Leads', icon: Users, badge: 12, badgeColor: 'bg-amber-500' },
+      { id: 'leads', label: 'Leads', icon: Users },
       { id: 'students', label: 'Students', icon: GraduationCap },
-      { id: 'applications', label: 'Applications', icon: FileText, badge: 5, badgeColor: 'bg-sky-500' },
+      { id: 'applications', label: 'Applications', icon: FileText },
       { id: 'universities', label: 'Universities', icon: Building },
     ],
   },
   {
     group: 'Operations',
     items: [
-      { id: 'documents', label: 'Documents', icon: Folder, badge: 3, badgeColor: 'bg-red-500' },
-      { id: 'communications', label: 'Communications', icon: MessageSquare, badge: 8, badgeColor: 'bg-emerald-500' },
-      { id: 'finance', label: 'Finance', icon: DollarSign },
-      { id: 'tasks', label: 'Tasks', icon: CheckSquare, badge: 7, badgeColor: 'bg-violet-500' },
+      { id: 'documents', label: 'Documents', icon: Folder },
+      { id: 'communications', label: 'Communications', icon: MessageSquare },
+      { id: 'finance', label: 'Finance', icon: DollarSign, roles: ['Admin', 'Senior Counselor', 'Finance'] },
+      { id: 'tasks', label: 'Tasks', icon: CheckSquare },
       { id: 'events', label: 'Events', icon: Calendar },
     ],
   },
   {
     group: 'Analytics',
     items: [
-      { id: 'reports', label: 'Reports', icon: BarChart3 },
+      { id: 'reports', label: 'Reports', icon: BarChart3, roles: ['Admin', 'Senior Counselor', 'Finance'] },
     ],
   },
   {
@@ -119,9 +120,13 @@ export function Sidebar({ className }: SidebarProps) {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         {navigation.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.adminOnly || (user?.role === 'Admin') || (user?.role === 'Senior Counselor')
-          )
+          const visibleItems = group.items.filter((item) => {
+            // Skip if adminOnly and user doesn't have admin/senior role
+            if (item.adminOnly && user?.role !== 'Admin' && user?.role !== 'Senior Counselor') return false
+            // Skip if roles is set and user's role not in the list
+            if (item.roles && user?.role && !item.roles.includes(user.role)) return false
+            return true
+          })
           if (visibleItems.length === 0) return null
           return (
           <div key={group.group} className="space-y-1">

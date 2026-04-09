@@ -13,9 +13,14 @@ export async function GET(request: NextRequest) {
     const endDate = searchParams.get('endDate')
     const period = searchParams.get('period') || 'monthly'
 
+    // Role-based branch filtering
+    const isManager = user.role === 'Admin' || user.role === 'Senior Counselor'
+    const branchFilter = (!isManager && user.branchId) ? { student: { branchId: user.branchId } } : {}
+
     // Revenue from payments
     const paymentDateFilter: Record<string, unknown> = {
       status: 'Paid',
+      ...branchFilter,
     }
     if (startDate || endDate) {
       const dateFilter: Record<string, unknown> = {}
@@ -31,7 +36,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Revenue from commissions
-    const commissionDateFilter: Record<string, unknown> = {}
+    const commissionDateFilter: Record<string, unknown> = { ...branchFilter }
     if (startDate || endDate) {
       const dateFilter: Record<string, unknown> = {}
       if (startDate) dateFilter.gte = new Date(startDate)
@@ -61,6 +66,7 @@ export async function GET(request: NextRequest) {
       where: {
         status: 'Paid',
         paidDate: { gte: twelveMonthsAgo },
+        ...branchFilter,
       },
       _sum: { paidAmount: true },
       orderBy: { paidDate: 'asc' },
@@ -70,6 +76,7 @@ export async function GET(request: NextRequest) {
       by: ['receivedDate'],
       where: {
         receivedDate: { gte: twelveMonthsAgo },
+        ...branchFilter,
       },
       _sum: { receivedAmount: true },
       orderBy: { receivedDate: 'asc' },

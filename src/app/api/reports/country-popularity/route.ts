@@ -8,11 +8,20 @@ export async function GET(request: NextRequest) {
     if (authResult instanceof NextResponse) return authResult
     const { user } = authResult
 
+    // Role-based branch filtering
+    const isManager = user.role === 'Admin' || user.role === 'Senior Counselor'
+    const appBranchFilter = (!isManager && user.branchId)
+      ? { status: 'Active', student: { branchId: user.branchId } }
+      : { status: 'Active' }
+    const studentBranchFilter = (!isManager && user.branchId)
+      ? { branchId: user.branchId, preferredCountries: { not: null } }
+      : { preferredCountries: { not: null } }
+
     // Country popularity based on applications
     const countryData = await db.application.groupBy({
       by: ['universityId'],
       _count: true,
-      where: { status: 'Active' },
+      where: appBranchFilter,
     })
 
     const universityIds = countryData.map((c) => c.universityId)
@@ -71,7 +80,7 @@ export async function GET(request: NextRequest) {
 
     // Student preferred countries
     const studentPrefs = await db.student.findMany({
-      where: { preferredCountries: { not: null } },
+      where: studentBranchFilter,
       select: { preferredCountries: true },
     })
 

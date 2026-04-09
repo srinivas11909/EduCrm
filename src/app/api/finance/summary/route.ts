@@ -8,6 +8,15 @@ export async function GET(request: NextRequest) {
     if (authResult instanceof NextResponse) return authResult
     const { user } = authResult
 
+    // Role-based access: Admin/Senior Counselor and Finance can see financials
+    const allowedRoles = ['Admin', 'Senior Counselor', 'Finance']
+    if (!allowedRoles.includes(user.role)) {
+      return NextResponse.json(
+        { error: 'Access denied. Financial data is restricted to Admin, Senior Counselor, and Finance roles.' },
+        { status: 403 }
+      )
+    }
+
     const { searchParams } = new URL(request.url)
     const startDate = searchParams.get('startDate')
     const endDate = searchParams.get('endDate')

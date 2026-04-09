@@ -25,6 +25,7 @@ import {
   CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts'
 import { apiGet } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth-store'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -180,6 +181,14 @@ function downloadCSV(filename: string, headers: string[], rows: (string | number
 export function ReportsModule() {
   const [datePreset, setDatePreset] = useState('all')
   const dateParams = getDateRange(datePreset)
+
+  // ─── Role checks ──────────────────────────────────────────────────
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = user?.role === 'Admin'
+  const isSenior = user?.role === 'Senior Counselor'
+  const isFinance = user?.role === 'Finance'
+  const canViewFinancials = isAdmin || isSenior || isFinance
+  const canExport = isAdmin || isSenior || isFinance
 
   // ─── Queries ─────────────────────────────────────────────────────────
 
@@ -424,10 +433,12 @@ export function ReportsModule() {
                 <CardTitle className="text-base font-semibold">Lead Conversion Funnel</CardTitle>
                 <CardDescription>New → Contacted → Follow-up → Interested → Converted</CardDescription>
               </div>
+              {canExport && (
               <Button variant="outline" size="sm" className="text-xs" onClick={exportFunnel}>
                 <Download className="h-3.5 w-3.5 mr-1" />
                 Export
               </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="pt-4">
@@ -527,6 +538,7 @@ export function ReportsModule() {
       </div>
 
       {/* ═══ Counselor Performance Table ═══ */}
+      {canViewFinancials && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
@@ -617,8 +629,9 @@ export function ReportsModule() {
           )}
         </CardContent>
       </Card>
-
+      )}
       {/* ═══ Revenue Chart ═══ */}
+      {canViewFinancials && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
@@ -689,6 +702,7 @@ export function ReportsModule() {
           )}
         </CardContent>
       </Card>
+      )}
 
       {/* ═══ Country Popularity + Course Levels ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -700,10 +714,12 @@ export function ReportsModule() {
                 <CardTitle className="text-base font-semibold">Country Popularity</CardTitle>
                 <CardDescription>Application count by destination country</CardDescription>
               </div>
+              {canExport && (
               <Button variant="outline" size="sm" className="text-xs" onClick={exportCountry}>
                 <Download className="h-3.5 w-3.5 mr-1" />
                 Export
               </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="pt-4">

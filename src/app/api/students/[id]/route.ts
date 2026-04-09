@@ -72,6 +72,10 @@ export async function PUT(
     if (authResult instanceof NextResponse) return authResult
     const { user } = authResult
 
+    if (user.role === 'Viewer') {
+      return NextResponse.json({ error: 'Viewers have read-only access.' }, { status: 403 })
+    }
+
     const { id } = await params
     const body = await request.json()
 
@@ -165,6 +169,11 @@ export async function DELETE(
     const authResult = await authenticate(request)
     if (authResult instanceof NextResponse) return authResult
     const { user } = authResult
+
+    if (user.role === 'Viewer') {
+      return NextResponse.json({ error: 'Viewers have read-only access.' }, { status: 403 })
+    }
+
     const { id } = await params
 
     const existing = await db.student.findUnique({

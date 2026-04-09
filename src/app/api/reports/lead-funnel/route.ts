@@ -16,13 +16,17 @@ export async function GET(request: NextRequest) {
     if (startDate) dateFilter.gte = new Date(startDate)
     if (endDate) dateFilter.lte = new Date(endDate)
 
+    // Role-based branch filtering
+    const isManager = user.role === 'Admin' || user.role === 'Senior Counselor'
+    const branchFilter = (!isManager && user.branchId) ? { branchId: user.branchId } : {}
+
     // Funnel: count leads by status
     const funnelData = await db.lead.groupBy({
       by: ['status'],
       _count: true,
       where: Object.keys(dateFilter).length > 0
-        ? { createdAt: dateFilter }
-        : undefined,
+        ? { createdAt: dateFilter, ...branchFilter }
+        : Object.keys(branchFilter).length > 0 ? branchFilter : undefined,
       orderBy: { _count: { id: 'desc' } },
     })
 
@@ -30,23 +34,27 @@ export async function GET(request: NextRequest) {
     const sourceData = await db.lead.groupBy({
       by: ['source'],
       _count: true,
+      where: Object.keys(branchFilter).length > 0 ? branchFilter : undefined,
     })
 
     // Conversion rate: leads converted to students
     const totalLeads = await db.lead.count({
       where: Object.keys(dateFilter).length > 0
-        ? { createdAt: dateFilter }
-        : undefined,
+        ? { createdAt: dateFilter, ...branchFilter }
+        : Object.keys(branchFilter).length > 0 ? branchFilter : undefined,
     })
 
     const convertedLeads = await db.lead.count({
       where: {
         status: 'Converted',
         ...(Object.keys(dateFilter).length > 0 ? { convertedAt: dateFilter } : {}),
+        ...branchFilter,
       },
     })
 
-    const totalStudents = await db.student.count()
+    const totalStudents = await db.student.count({
+      where: Object.keys(branchFilter).length > 0 ? branchFilter : undefined,
+    })
 
     // Leads by month (last 6 months)
     const sixMonthsAgo = new Date()
@@ -54,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     const monthlyLeads = await db.lead.groupBy({
       by: ['createdAt'],
-      where: { createdAt: { gte: sixMonthsAgo } },
+      where: { createdAt: { gte: sixMonthsAgo }, ...branchFilter },
       _count: true,
       orderBy: { createdAt: 'asc' },
     })
