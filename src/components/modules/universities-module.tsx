@@ -522,8 +522,8 @@ export function UniversitiesModule() {
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               {selectedUni?.name}
-              {selectedUni?.partnershipStatus !== 'None' && (
-                <Badge variant="outline" className={`text-xs ${PARTNERSHIP_COLORS[selectedUni.partnershipStatus] || ''}`}>
+              {selectedUni?.partnershipStatus && selectedUni?.partnershipStatus !== 'None' && (
+                <Badge variant="outline" className={`text-xs ${PARTNERSHIP_COLORS[selectedUni?.partnershipStatus] || ''}`}>
                   {selectedUni?.partnershipStatus}
                 </Badge>
               )}
