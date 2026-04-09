@@ -413,10 +413,10 @@ export function LeadsModule() {
         breadcrumbs={[{ label: 'CRM' }, { label: 'Leads' }]}
         actions={
           <div className="flex gap-2">
-            <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleImportFile} />
+            <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleImportFile} />
             <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
               <Upload className="h-4 w-4 mr-1.5" />
-              <span className="hidden sm:inline">{isImporting ? 'Importing...' : 'Import CSV'}</span>
+              <span className="hidden sm:inline">{isImporting ? 'Importing...' : 'Import'}</span>
             </Button>
             <Button variant="outline" size="sm" onClick={handleExportCSV}>
               <Download className="h-4 w-4 mr-1.5" />
