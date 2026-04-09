@@ -1,0 +1,579 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== BRANCH MANAGEMENT ====================
+
+model Branch {
+  id          String   @id @default(cuid())
+  name        String
+  address     String?
+  city        String?
+  state       String?
+  country     String   @default("India")
+  phone       String?
+  email       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  counselors  Counselor[]
+  leads       Lead[]
+  students    Student[]
+  events      Event[]
+}
+
+// ==================== USERS & ROLES ====================
+
+model Counselor {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  password      String
+  name          String
+  role          String   @default("Counselor")
+  phone         String?
+  avatar        String?
+  branchId      String?
+  isActive      Boolean  @default(true)
+  lastLogin     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  branch        Branch?  @relation(fields: [branchId], references: [id])
+  leads         Lead[]
+  assignedTasks Task[]
+  createdTasks  Task[]   @relation("TaskCreator")
+  communications Communication[]
+  auditLogs     AuditLog[]
+
+  @@index([branchId])
+  @@index([role])
+}
+
+// ==================== MODULE 1: LEAD MANAGEMENT ====================
+
+model Lead {
+  id              String    @id @default(cuid())
+  firstName       String
+  lastName        String
+  email           String
+  phone           String
+  secondaryPhone  String?
+  source          String    @default("Walk-in")
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  referralName    String?
+  status          String    @default("New")
+  counselorId     String?
+  branchId        String?
+  assignedAt      DateTime?
+  followUpDate    DateTime?
+  notes           String?
+  tags            String?
+  isDuplicate     Boolean   @default(false)
+  duplicateOf     String?
+  convertedAt     DateTime?
+  droppedReason   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  counselor       Counselor? @relation(fields: [counselorId], references: [id])
+  branch          Branch?    @relation(fields: [branchId], references: [id])
+  student         Student?   @relation("LeadToStudent")
+  communications  Communication[]
+
+  @@unique([email, phone])
+  @@index([status])
+  @@index([counselorId])
+  @@index([source])
+  @@index([followUpDate])
+}
+
+// ==================== MODULE 2: STUDENT PROFILE ====================
+
+model Student {
+  id                String    @id @default(cuid())
+  leadId            String?   @unique
+  firstName         String
+  lastName          String
+  email             String    @unique
+  phone             String
+  secondaryPhone    String?
+  dateOfBirth       DateTime?
+  gender            String?
+  nationality       String?
+  address           String?
+  city              String?
+  state             String?
+  country           String?
+  zipCode           String?
+  passportNumber    String?
+  passportExpiry    DateTime?
+  emergencyName     String?
+  emergencyPhone    String?
+  emergencyRelation String?
+  photo             String?
+  branchId          String?
+  preferredCountries String?
+  preferredCourses  String?
+  budgetRange       String?
+  counselorId       String?
+  status            String    @default("Active")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  lead              Lead?           @relation("LeadToStudent", fields: [leadId], references: [id])
+  branch            Branch?         @relation(fields: [branchId], references: [id])
+  academicHistory   AcademicHistory[]
+  testScores        TestScore[]
+  applications      Application[]
+  documents         Document[]
+  communications    Communication[]
+  payments          Payment[]
+  commissions       Commission[]
+  tasks             Task[]
+
+  @@index([counselorId])
+  @@index([branchId])
+  @@index([status])
+}
+
+model AcademicHistory {
+  id          String   @id @default(cuid())
+  studentId   String
+  level       String
+  institution String
+  board       String?
+  startDate   DateTime?
+  endDate     DateTime?
+  percentage  Float?
+  cgpa        Float?
+  backlogs    Int      @default(0)
+  degree      String?
+  major       String?
+  transcript  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+}
+
+model TestScore {
+  id              String    @id @default(cuid())
+  studentId       String
+  testType        String
+  overallScore    Float?
+  readingScore    Float?
+  writingScore    Float?
+  listeningScore  Float?
+  speakingScore   Float?
+  quantitativeScore Float?
+  verbalScore     Float?
+  testDate        DateTime?
+  expiryDate      DateTime?
+  certificate     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  student         Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([testType])
+}
+
+// ==================== MODULE 3: APPLICATION TRACKING ====================
+
+model Application {
+  id                    String    @id @default(cuid())
+  studentId             String
+  universityId          String
+  courseId              String?
+  stage                 String    @default("Shortlisting")
+  appliedDate           DateTime?
+  deadline              DateTime?
+  offerLetter           String?
+  conditionalOfferNotes String?
+  unconditionalOfferNotes String?
+  visaAppliedDate       DateTime?
+  visaApprovedDate      DateTime?
+  enrolledDate          DateTime?
+  notes                 String?
+  status                String    @default("Active")
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  student               Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  university            University     @relation(fields: [universityId], references: [id])
+  course                Course?        @relation(fields: [courseId], references: [id])
+  commissions           Commission[]
+  applicationNotes      ApplicationNote[]
+
+  @@index([studentId])
+  @@index([universityId])
+  @@index([stage])
+  @@index([deadline])
+}
+
+model ApplicationNote {
+  id            String   @id @default(cuid())
+  applicationId String
+  content       String
+  addedBy       String?
+  createdAt     DateTime @default(now())
+
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+}
+
+// ==================== MODULE 4: UNIVERSITY & COURSE DATABASE ====================
+
+model University {
+  id                String    @id @default(cuid())
+  name              String
+  country           String
+  city              String?
+  ranking           Int?
+  rankingSource     String?
+  website           String?
+  partnershipStatus String    @default("None")
+  contactPerson     String?
+  contactEmail      String?
+  contactPhone      String?
+  applicationPortal String?
+  requirements      String?
+  commissionType    String?
+  commissionValue   Float?
+  commissionTerms   String?
+  isActive          Boolean   @default(true)
+  notes             String?
+  logo              String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  courses           Course[]
+  applications      Application[]
+  commissions       Commission[]
+  events            EventUniversity[]
+
+  @@index([country])
+  @@index([partnershipStatus])
+  @@index([isActive])
+}
+
+model Course {
+  id                    String   @id @default(cuid())
+  universityId          String
+  name                  String
+  level                 String?
+  duration              String?
+  intakeMonths          String?
+  tuitionFeeLocal       Float?
+  tuitionFeeInternational Float?
+  currency              String   @default("USD")
+  eligibility           String?
+  description           String?
+  scholarshipAvailable  Boolean  @default(false)
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  university            University   @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  applications          Application[]
+
+  @@index([universityId])
+  @@index([level])
+  @@index([isActive])
+}
+
+// ==================== MODULE 5: DOCUMENT MANAGEMENT ====================
+
+model Document {
+  id            String    @id @default(cuid())
+  studentId     String
+  type          String
+  name          String?
+  fileUrl       String?
+  fileSize      Int?
+  mimeType      String?
+  version       Int       @default(1)
+  status        String    @default("Not Uploaded")
+  reviewNotes   String?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  expiryDate    DateTime?
+  uploadedBy    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student       Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([type])
+  @@index([status])
+  @@index([expiryDate])
+}
+
+// ==================== MODULE 6: COMMUNICATION HUB ====================
+
+model Communication {
+  id            String    @id @default(cuid())
+  studentId     String?
+  leadId        String?
+  counselorId   String
+  type          String
+  direction     String    @default("Outbound")
+  subject       String?
+  content       String
+  duration      Int?
+  scheduledAt   DateTime?
+  status        String    @default("Completed")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student       Student?   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  counselor     Counselor  @relation(fields: [counselorId], references: [id])
+  lead          Lead?      @relation(fields: [leadId], references: [id])
+
+  @@index([studentId])
+  @@index([leadId])
+  @@index([counselorId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// ==================== MODULE 7: FINANCE & COMMISSION ====================
+
+model Payment {
+  id            String    @id @default(cuid())
+  studentId     String
+  type          String
+  amount        Float
+  currency      String    @default("INR")
+  status        String    @default("Pending")
+  dueDate       DateTime?
+  paidDate      DateTime?
+  paidAmount    Float     @default(0)
+  receipt       String?
+  invoiceNumber String?
+  notes         String?
+  createdBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student       Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model Commission {
+  id              String    @id @default(cuid())
+  applicationId   String
+  universityId    String
+  studentId       String
+  commissionType  String
+  expectedAmount  Float
+  receivedAmount  Float     @default(0)
+  currency        String    @default("USD")
+  status          String    @default("Expected")
+  expectedDate    DateTime?
+  receivedDate    DateTime?
+  invoiceNumber   String?
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  application     Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  university      University  @relation(fields: [universityId], references: [id])
+  student         Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([universityId])
+  @@index([status])
+  @@index([expectedDate])
+}
+
+// ==================== MODULE 8: TASK & REMINDER ENGINE ====================
+
+model Task {
+  id            String    @id @default(cuid())
+  title         String
+  description   String?
+  studentId     String?
+  counselorId   String
+  createdBy     String?
+  priority      String    @default("Medium")
+  status        String    @default("Pending")
+  dueDate       DateTime?
+  completedAt   DateTime?
+  type          String?
+  isAutoCreated Boolean   @default(false)
+  escalated     Boolean   @default(false)
+  escalatedAt   DateTime?
+  escalatedTo   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student       Student?    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assignedTo    Counselor   @relation(fields: [counselorId], references: [id])
+  creator       Counselor?  @relation("TaskCreator", fields: [createdBy], references: [id])
+
+  @@index([counselorId])
+  @@index([status])
+  @@index([priority])
+  @@index([dueDate])
+  @@index([type])
+}
+
+// ==================== MODULE 10: EVENTS & WEBINARS ====================
+
+model Event {
+  id            String    @id @default(cuid())
+  title         String
+  description   String?
+  type          String
+  startDate     DateTime
+  endDate       DateTime?
+  location      String?
+  meetingLink   String?
+  branchId      String?
+  maxAttendees  Int?
+  status        String    @default("Upcoming")
+  createdBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  branch        Branch?             @relation(fields: [branchId], references: [id])
+  registrations EventRegistration[]
+  universities  EventUniversity[]
+
+  @@index([startDate])
+  @@index([status])
+  @@index([type])
+}
+
+model EventRegistration {
+  id            String    @id @default(cuid())
+  eventId       String
+  firstName     String
+  lastName      String
+  email         String
+  phone         String
+  leadSource    String?
+  attended      Boolean   @default(false)
+  notes         String?
+  leadId        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  event         Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, email])
+  @@index([eventId])
+  @@index([email])
+}
+
+model EventUniversity {
+  id            String   @id @default(cuid())
+  eventId       String
+  universityId  String
+  createdAt     DateTime @default(now())
+
+  event         Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  university    University @relation(fields: [universityId], references: [id])
+
+  @@unique([eventId, universityId])
+  @@index([eventId])
+}
+
+// ==================== AUDIT LOG ====================
+
+model AuditLog {
+  id            String    @id @default(cuid())
+  userId        String
+  userName      String?
+  action        String
+  entityType    String
+  entityId      String
+  oldValue      String?
+  newValue      String?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+
+  counselor     Counselor? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+// ==================== NOTIFICATIONS ====================
+
+model Notification {
+  id            String    @id @default(cuid())
+  userId        String
+  title         String
+  message       String
+  type          String    @default("Info")
+  link          String?
+  isRead        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+// ==================== SAVED FILTERS ====================
+
+model SavedFilter {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  module        String
+  filters       String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([module])
+}
+
+// ==================== DRIP SEQUENCES ====================
+
+model DripSequence {
+  id            String   @id @default(cuid())
+  name          String
+  triggerStatus String
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  steps         DripStep[]
+}
+
+model DripStep {
+  id            String   @id @default(cuid())
+  sequenceId    String
+  order         Int
+  type          String
+  subject       String?
+  content       String
+  delayHours    Int      @default(24)
+  createdAt     DateTime @default(now())
+
+  sequence      DripSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+
+  @@index([sequenceId])
+}
