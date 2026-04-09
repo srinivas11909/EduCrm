@@ -16,6 +16,7 @@ import { TasksModule } from '@/components/modules/tasks-module'
 import { EventsModule } from '@/components/modules/events-module'
 import { ReportsModule } from '@/components/modules/reports-module'
 import { SettingsModule } from '@/components/modules/settings-module'
+import { TeamModule } from '@/components/modules/team-module'
 
 const moduleMap: Record<string, React.ComponentType> = {
   dashboard: DashboardModule,
@@ -29,6 +30,7 @@ const moduleMap: Record<string, React.ComponentType> = {
   tasks: TasksModule,
   events: EventsModule,
   reports: ReportsModule,
+  team: TeamModule,
   settings: SettingsModule,
 }
 

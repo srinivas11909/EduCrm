@@ -16,6 +16,7 @@ import {
   Settings,
   X,
   ChevronDown,
+  UserCog,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/stores/app-store'
@@ -30,6 +31,7 @@ interface NavItem {
   icon: React.ElementType
   badge?: number
   badgeColor?: string
+  adminOnly?: boolean
 }
 
 interface NavGroup {
@@ -67,6 +69,7 @@ const navigation: NavGroup[] = [
   {
     group: 'System',
     items: [
+      { id: 'team', label: 'Team', icon: UserCog, adminOnly: true },
       { id: 'settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -115,8 +118,13 @@ export function Sidebar({ className }: SidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {navigation.map((group) => (
-          <div key={group.group}>
+        {navigation.map((group) => {
+          const visibleItems = group.items.filter(
+            (item) => !item.adminOnly || (user?.role === 'Admin') || (user?.role === 'Senior Counselor')
+          )
+          if (visibleItems.length === 0) return null
+          return (
+          <div key={group.group} className="space-y-1">
             <button
               onClick={() => toggleGroup(group.group)}
               className="flex w-full items-center justify-between px-3 mb-2"
@@ -133,7 +141,7 @@ export function Sidebar({ className }: SidebarProps) {
             </button>
             {!collapsedGroups[group.group] && (
               <div className="space-y-1">
-                {group.items.map((item) => {
+                {visibleItems.map((item) => {
                   const Icon = item.icon
                   const isActive = activeModule === item.id
                   return (
@@ -172,7 +180,8 @@ export function Sidebar({ className }: SidebarProps) {
               </div>
             )}
           </div>
-        ))}
+          )
+        })}
       </nav>
 
       {/* User section */}

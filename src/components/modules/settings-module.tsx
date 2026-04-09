@@ -234,7 +234,10 @@ function ProfileTab() {
       const res = await fetch('/api/auth/me', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: body.newPassword }),
+        body: JSON.stringify({
+          currentPassword: body.currentPassword,
+          password: body.newPassword,
+        }),
       })
       if (!res.ok) {
         const data = await res.json()

@@ -15,17 +15,32 @@ export async function PUT(
     }
 
     const { user: authUser } = authResult
-
-    // Only Admin can update counselors
-    const roleCheck = authorize('Admin')(authUser)
-    if (roleCheck) {
-      return roleCheck
-    }
-
     const { id } = await params
+
+    const isSelfUpdate = id === authUser.id
+
+    // Non-admin users can only update their own profile (name and phone)
+    if (!isSelfUpdate) {
+      const roleCheck = authorize('Admin')(authUser)
+      if (roleCheck) {
+        return roleCheck
+      }
+    }
 
     const body = await request.json()
     const { name, email, password, role, phone, avatar, branchId, isActive } = body
+
+    // Self-updates are restricted to name and phone only
+    if (isSelfUpdate) {
+      const restrictedFields = [email, password, role, avatar, branchId, isActive]
+      const hasRestricted = restrictedFields.some((f) => f !== undefined && f !== null)
+      if (hasRestricted) {
+        return NextResponse.json(
+          { error: 'You can only update your name and phone. Contact an admin to change other fields.' },
+          { status: 403 }
+        )
+      }
+    }
 
     // Check if counselor exists
     const existingCounselor = await db.counselor.findUnique({
