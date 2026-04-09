@@ -89,18 +89,20 @@ export function TeamModule() {
   const [importResult, setImportResult] = useState<{ total: number; success: number; failed: number } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const NONE_BRANCH = '__none__'
+
   const [addForm, setAddForm] = useState({
     name: '',
     email: '',
     password: '',
     role: 'Counselor',
     phone: '',
-    branchId: '',
+    branchId: NONE_BRANCH,
   })
   const [editForm, setEditForm] = useState({
     role: '',
     phone: '',
-    branchId: '',
+    branchId: NONE_BRANCH,
     isActive: true,
   })
 
@@ -127,7 +129,7 @@ export function TeamModule() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['counselors-manage'] })
       setAddDialogOpen(false)
-      setAddForm({ name: '', email: '', password: '', role: 'Counselor', phone: '', branchId: '' })
+      setAddForm({ name: '', email: '', password: '', role: 'Counselor', phone: '', branchId: NONE_BRANCH })
       toast.success('Counselor added successfully')
     },
     onError: (err: Error) => toast.error(err.message || 'Failed to add counselor'),
@@ -172,7 +174,7 @@ export function TeamModule() {
       password: addForm.password,
       role: addForm.role,
       phone: addForm.phone || null,
-      branchId: addForm.branchId || null,
+      branchId: addForm.branchId === NONE_BRANCH ? null : addForm.branchId,
     })
   }, [addForm, addMutation])
 
@@ -183,7 +185,7 @@ export function TeamModule() {
       body: {
         role: editForm.role,
         phone: editForm.phone || null,
-        branchId: editForm.branchId || null,
+        branchId: editForm.branchId === NONE_BRANCH ? null : editForm.branchId,
         isActive: editForm.isActive,
       },
     })
@@ -194,7 +196,7 @@ export function TeamModule() {
     setEditForm({
       role: c.role,
       phone: c.phone || '',
-      branchId: c.branchId || '',
+      branchId: c.branchId || NONE_BRANCH,
       isActive: c.isActive,
     })
     setEditDialogOpen(true)
@@ -565,7 +567,7 @@ export function TeamModule() {
                   <SelectValue placeholder="Select branch" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No branch</SelectItem>
+                  <SelectItem value="__none__">No branch</SelectItem>
                   {branches.map((b) => (
                     <SelectItem key={b.id} value={b.id}>
                       {b.name}
@@ -655,7 +657,7 @@ export function TeamModule() {
                   <SelectValue placeholder="Select branch" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No branch</SelectItem>
+                  <SelectItem value="__none__">No branch</SelectItem>
                   {branches.map((b) => (
                     <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
                   ))}
