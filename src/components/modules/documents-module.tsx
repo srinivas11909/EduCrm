@@ -345,15 +345,19 @@ export function DocumentsModule() {
       <div className="flex flex-wrap gap-3 items-center">
         <div className="flex-1 min-w-[240px] max-w-sm">
           <Select value={selectedStudentId} onValueChange={(v) => setSelectedStudentId(v)}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select a student to view documents..." />
+            <SelectTrigger className={students.length === 0 ? 'border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20' : ''}>
+              <SelectValue placeholder={students.length === 0 ? "No students found - check API" : "Select a student to view documents..."} />
             </SelectTrigger>
             <SelectContent>
-              {students.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.firstName} {s.lastName} — {s.email}
-                </SelectItem>
-              ))}
+              {students.length === 0 ? (
+                <div className="p-2 text-xs text-muted-foreground">No students available</div>
+              ) : (
+                students.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.firstName} {s.lastName} — {s.email}
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
         </div>
@@ -361,6 +365,9 @@ export function DocumentsModule() {
           <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setSelectedStudentId('')}>
             <X className="h-3 w-3 mr-1" /> Clear selection
           </Button>
+        )}
+        {!selectedStudentId && (
+          <span className="text-xs text-muted-foreground italic">Select a student to enable upload</span>
         )}
       </div>
 

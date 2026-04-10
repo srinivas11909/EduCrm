@@ -6,6 +6,7 @@ import {
   Users, Plus, Download, Upload, Search, ChevronLeft, ChevronRight,
   Phone, Mail, Calendar, Tag, FileText, X, UserCheck, MoreHorizontal,
   Trash2, Edit3, ExternalLink, AlertTriangle, Filter, UserPlus,
+  Megaphone, Copy, Check, Globe, Link2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/shared/page-header'
@@ -205,6 +206,8 @@ export function LeadsModule() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [isImporting, setIsImporting] = useState(false)
   const [importResult, setImportResult] = useState<{ total: number; success: number; failed: number; duplicates: number } | null>(null)
+  const [showCampaignDialog, setShowCampaignDialog] = useState(false)
+  const [copiedField, setCopiedField] = useState<string | null>(null)
 
   // ─── API Queries ─────────────────────────────────────────────────
 
@@ -421,6 +424,10 @@ export function LeadsModule() {
             <Button variant="outline" size="sm" onClick={handleExportCSV}>
               <Download className="h-4 w-4 mr-1.5" />
               <span className="hidden sm:inline">Export</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setShowCampaignDialog(true)} className="border-violet-200 text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300">
+              <Megaphone className="h-4 w-4 mr-1.5" />
+              <span className="hidden sm:inline">Campaign</span>
             </Button>
             <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { setFormData(EMPTY_FORM); setFormErrors({}); setShowAddDialog(true) }}>
               <Plus className="h-4 w-4 mr-1.5" />
@@ -969,6 +976,200 @@ export function LeadsModule() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* ─── Campaign Integration Dialog ──────────────────────── */}
+      <Dialog open={showCampaignDialog} onOpenChange={setShowCampaignDialog}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Megaphone className="h-5 w-5 text-violet-600" /> Campaign Lead Capture</DialogTitle>
+            <DialogDescription>Connect your Instagram, Facebook, Google Ads, and other campaigns to automatically capture leads into your CRM.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-2">
+
+            {/* How it works */}
+            <Card className="bg-violet-50 border-violet-200 dark:bg-violet-950/30 dark:border-violet-800">
+              <CardContent className="p-4">
+                <h4 className="text-sm font-semibold text-violet-800 dark:text-violet-200 mb-2">How It Works</h4>
+                <p className="text-sm text-violet-700 dark:text-violet-300">When a prospect fills a form on your Instagram ad, Facebook Lead Ad, Google Ads landing page, or any external campaign, the data is automatically sent to your CRM as a new lead. Leads are auto-assigned to counselors based on workload, and UTM tracking tags show exactly which campaign generated each lead.</p>
+              </CardContent>
+            </Card>
+
+            {/* 1. Webhook URL */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold flex items-center gap-2"><Link2 className="h-4 w-4" /> Your Webhook URL (API Endpoint)</Label>
+              <p className="text-xs text-muted-foreground">Use this URL in Meta Business Suite, Google Ads webhook, Zapier, Make, or any platform that supports webhooks.</p>
+              <div className="flex items-center gap-2">
+                <Input readOnly value={`${typeof window !== 'undefined' ? window.location.origin : ''}/api/leads/capture`} className="font-mono text-xs bg-muted" />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/api/leads/capture`)
+                    setCopiedField('webhook')
+                    setTimeout(() => setCopiedField(null), 2000)
+                  }}
+                >
+                  {copiedField === 'webhook' ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* 2. Embeddable Form URL */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold flex items-center gap-2"><Globe className="h-4 w-4" /> Embeddable Lead Form URL</Label>
+              <p className="text-xs text-muted-foreground">Share this link in your Instagram bio, WhatsApp, email campaigns, or embed it via iframe on your website. UTM parameters are auto-captured from the URL.</p>
+              <div className="flex items-center gap-2">
+                <Input readOnly value={`${typeof window !== 'undefined' ? window.location.origin : ''}/api/capture-page?source=Social+Media`} className="font-mono text-xs bg-muted" />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/api/capture-page?source=Social+Media&utm_source=instagram`)
+                    setCopiedField('formUrl')
+                    setTimeout(() => setCopiedField(null), 2000)
+                  }}
+                >
+                  {copiedField === 'formUrl' ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* 3. Iframe Embed Code */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">Embed on Your Website (iframe)</Label>
+              <p className="text-xs text-muted-foreground">Copy this HTML snippet and paste it into any web page to show the lead capture form directly on your site.</p>
+              <div className="relative">
+                <pre className="bg-slate-950 text-slate-200 rounded-lg p-3 text-xs overflow-x-auto whitespace-pre-wrap">
+{`<iframe
+  src="${typeof window !== 'undefined' ? window.location.origin : ''}/api/capture-page?brand=YourBrand&source=Website"
+  width="480"
+  height="620"
+  frameborder="0"
+  style="border:none; border-radius:12px; box-shadow:0 4px 24px rgba(0,0,0,0.1);"
+></iframe>`}
+                </pre>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute top-2 right-2 h-7 w-7 bg-slate-800 hover:bg-slate-700 text-slate-300"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`<iframe\n  src="${window.location.origin}/api/capture-page?brand=YourBrand&source=Website"\n  width="480"\n  height="620"\n  frameborder="0"\n  style="border:none; border-radius:12px; box-shadow:0 4px 24px rgba(0,0,0,0.1);"\n></iframe>`)
+                    setCopiedField('iframe')
+                    setTimeout(() => setCopiedField(null), 2000)
+                  }}
+                >
+                  {copiedField === 'iframe' ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* 4. cURL test command */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">Test the Webhook (cURL)</Label>
+              <p className="text-xs text-muted-foreground">Run this command in your terminal to test that the webhook is working.</p>
+              <div className="relative">
+                <pre className="bg-slate-950 text-slate-200 rounded-lg p-3 text-xs overflow-x-auto whitespace-pre-wrap">
+{`curl -X POST ${typeof window !== 'undefined' ? window.location.origin : ''}/api/leads/capture \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "firstName": "Test",
+    "lastName": "User",
+    "email": "test@example.com",
+    "phone": "+919876543210",
+    "source": "Social Media",
+    "utm_source": "instagram",
+    "utm_campaign": "spring_2025"
+  }'`}
+                </pre>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute top-2 right-2 h-7 w-7 bg-slate-800 hover:bg-slate-700 text-slate-300"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`curl -X POST ${window.location.origin}/api/leads/capture \\\n  -H "Content-Type: application/json" \\\n  -d '{"firstName":"Test","lastName":"User","email":"test@example.com","phone":"+919876543210","source":"Social Media","utm_source":"instagram","utm_campaign":"spring_2025"}'`)
+                    setCopiedField('curl')
+                    setTimeout(() => setCopiedField(null), 2000)
+                  }}
+                >
+                  {copiedField === 'curl' ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* 5. Platform-specific setup guides */}
+            <div className="space-y-3">
+              <Label className="text-sm font-semibold">Platform Setup Guides</Label>
+
+              <Card className="border">
+                <CardContent className="p-3 space-y-1.5">
+                  <h5 className="text-sm font-medium flex items-center gap-2">
+                    <span className="text-base">📸</span> Instagram / Facebook Lead Ads
+                  </h5>
+                  <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                    <li>Go to Meta Business Suite &gt; Ad Manager &gt; Lead Form</li>
+                    <li>After creating the form, go to CRM Integrations</li>
+                    <li>Select "Webhook" as the integration type</li>
+                    <li>Paste the Webhook URL above</li>
+                    <li>Leads will auto-sync to your CRM with UTM tags</li>
+                  </ol>
+                </CardContent>
+              </Card>
+
+              <Card className="border">
+                <CardContent className="p-3 space-y-1.5">
+                  <h5 className="text-sm font-medium flex items-center gap-2">
+                    <span className="text-base">🔍</span> Google Ads
+                  </h5>
+                  <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                    <li>Create a landing page with the embeddable form (iframe above)</li>
+                    <li>Or use Google Ads webhook extension / Zapier integration</li>
+                    <li>Add UTM params to your ad URLs: <code className="bg-muted px-1 rounded">?utm_source=google&utm_medium=cpc&utm_campaign=your_campaign</code></li>
+                    <li>Leads will be tagged with Google Ads campaign data</li>
+                  </ol>
+                </CardContent>
+              </Card>
+
+              <Card className="border">
+                <CardContent className="p-3 space-y-1.5">
+                  <h5 className="text-sm font-medium flex items-center gap-2">
+                    <span className="text-base">⚡</span> Zapier / Make / n8n
+                  </h5>
+                  <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                    <li>Create a new automation with the trigger of your choice</li>
+                    <li>Add a "Webhook" or "HTTP" action step</li>
+                    <li>Set Method to POST and URL to the Webhook URL above</li>
+                    <li>Map fields: firstName, lastName, email, phone, source, utm_source, utm_campaign</li>
+                    <li>Test and activate the workflow</li>
+                  </ol>
+                </CardContent>
+              </Card>
+
+              <Card className="border">
+                <CardContent className="p-3 space-y-1.5">
+                  <h5 className="text-sm font-medium flex items-center gap-2">
+                    <span className="text-base">📱</span> WhatsApp / Instagram Bio / QR Code
+                  </h5>
+                  <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                    <li>Use the Embeddable Form URL with UTM params appended</li>
+                    <li>Example: <code className="bg-muted px-1 rounded break-all text-[10px]">{typeof window !== 'undefined' ? window.location.origin : ''}/api/capture-page?utm_source=instagram&utm_medium=bio</code></li>
+                    <li>Generate a QR code from this URL and print on flyers/banners</li>
+                    <li>Share the link in WhatsApp broadcasts, Instagram bio, or email signatures</li>
+                  </ol>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
     </div>
   )
 }

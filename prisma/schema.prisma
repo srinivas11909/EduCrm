@@ -4,8 +4,12 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
+
+// Clean up and reseed on db push
+// This is optional - allows automatic seeding on db push
+// Uncomment to enable
+// prisma.seed = "npm run db:seed"
 
 // ==================== BRANCH MANAGEMENT ====================
 
